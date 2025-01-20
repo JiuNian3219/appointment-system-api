@@ -1,5 +1,6 @@
 package com.appointment.controller;
 
+import com.appointment.result.R;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -7,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class HelloController {
     
     @GetMapping("/hello")
-    public String hello() {
-        return "跨域成功";
+    public R<String> hello() {
+        return R.success("跨域成功");
     }
 } 
