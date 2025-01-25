@@ -11,6 +11,10 @@ public class Appointment {
   private java.sql.Timestamp appointmentTime;
   private String appointmentContent;
   private String userId;
+  private String userName;
+  private String userIdCard;
+  private String userPhone;
+  private String userCompany;
   private String professorId;
   @TableLogic
   private int isDel;

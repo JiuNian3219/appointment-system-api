@@ -10,7 +10,7 @@ public class Professor {
   private String id;
   private String name;
   private double price;
-  private String area;
+  private String areaId;
   private String avatarUrl;
   private String phone;
   private String description;
