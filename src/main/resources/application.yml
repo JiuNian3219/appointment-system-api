@@ -8,6 +8,10 @@ spring:
     username: root
     # 记得修改成自己的数据库密码，同时提交时记得改回
     password: 123456
+  data:
+    redis:
+      host: localhost
+      port: 63799
 
 mybatis-plus:
   configuration:

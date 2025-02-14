@@ -2,9 +2,11 @@ package com.appointment.pojo;
 
 
 import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 @Data
+@TableName("appointment")
 public class Appointment {
 
   private String id;
