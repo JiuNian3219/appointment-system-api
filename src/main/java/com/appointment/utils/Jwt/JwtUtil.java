@@ -4,7 +4,9 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -17,6 +19,9 @@ public class JwtUtil {
     @Value("${jwt.secret}")
     private String secret;
 
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
     private Key key;
 
     @PostConstruct
@@ -26,7 +31,8 @@ public class JwtUtil {
 
     /**
      * 生成token
-     * @param id 角色id
+     *
+     * @param id   角色id
      * @param role 角色
      * @return token
      */
@@ -43,6 +49,7 @@ public class JwtUtil {
         return Jwts.builder()
                 .setSubject(id)
                 .claim("role", role)
+                .claim("createTime", now)
                 .setIssuedAt(now)
                 .setExpiration(expirationDate)
                 .signWith(key)
@@ -51,6 +58,7 @@ public class JwtUtil {
 
     /**
      * 验证token
+     *
      * @param token token
      * @return 是否有效
      */
@@ -68,6 +76,7 @@ public class JwtUtil {
 
     /**
      * 从token中获取id
+     *
      * @param token token
      * @return id
      */
@@ -85,6 +94,7 @@ public class JwtUtil {
 
     /**
      * 从token中获取role
+     *
      * @param token token
      * @return role
      */
@@ -98,5 +108,23 @@ public class JwtUtil {
                 .parseClaimsJws(token)
                 .getBody();
         return (String) claims.get("role");
+    }
+
+    /**
+     * 从token中获取创建时间
+     *
+     * @param token token
+     * @return 创建时间
+     */
+    public Date getCreateTimeFromToken(String token) {
+        if (token == null) {
+            throw new IllegalArgumentException("token不能为空");
+        }
+        Claims claims = Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody();
+        return (Date) claims.get("createTime");
     }
 }
