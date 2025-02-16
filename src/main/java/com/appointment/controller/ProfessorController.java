@@ -39,9 +39,9 @@ public class ProfessorController {
     private static final List<Integer> TOP_LIMIT = List.of(3, 10);
 
     @PostMapping("/user/getTopList")
-    public R<Object> getTopList(@RequestBody Map<String, Object> request) {
+    public R<Object> getTopList(@RequestBody Map<String, Object> requestMap) {
         // 获取TOP数量
-        int number = (int) request.get("number");
+        int number = (int) requestMap.get("number");
         // 值不在TOP_LIMIT内，返回错误
         if (!TOP_LIMIT.contains(number)) {
             return R.error("参数错误");

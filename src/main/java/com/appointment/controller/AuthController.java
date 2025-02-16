@@ -43,9 +43,9 @@ public class AuthController {
     private static final long SMS_EXPIRE_TIME = 60 * 5;
 
     @PostMapping("/user/getSmsCode")
-    public R<Object> getSmsCode(@RequestBody Map<String, Object> request) {
+    public R<Object> getSmsCode(@RequestBody Map<String, Object> requestMap) {
         // 获取手机号
-        String phone = (String) request.get("phone");
+        String phone = (String) requestMap.get("phone");
         if (phone == null) {
             return R.error("手机号不能为空");
         }
@@ -59,11 +59,11 @@ public class AuthController {
     }
 
     @PostMapping("/user/login")
-    public R<Object> login(@RequestBody Map<String, Object> request) {
+    public R<Object> login(@RequestBody Map<String, Object> requestMap) {
         // 获取用户名，手机号，验证码
-        String name = (String) request.get("name");
-        String phone = (String) request.get("phone");
-        String code = (String) request.get("code");
+        String name = (String) requestMap.get("name");
+        String phone = (String) requestMap.get("phone");
+        String code = (String) requestMap.get("code");
         if (name == null || phone == null || code == null) {
             return R.error("用户名或手机号或验证码不能为空");
         }
