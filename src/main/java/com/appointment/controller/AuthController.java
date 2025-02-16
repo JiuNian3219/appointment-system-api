@@ -1,5 +1,6 @@
 package com.appointment.controller;
 
+import com.appointment.annotation.RoleRequired;
 import com.appointment.dto.UserAuthDto;
 import com.appointment.pojo.User;
 import com.appointment.result.R;
@@ -9,6 +10,7 @@ import com.appointment.utils.Jwt.JwtRoles;
 import com.appointment.utils.Jwt.JwtUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -94,6 +96,19 @@ public class AuthController {
         userAuthDto.setUserInfo(user);
         userAuthDto.setToken(token);
         return R.success(userAuthDto);
+    }
+
+    @RoleRequired(JwtRoles.USER)
+    @PostMapping("/user/logout")
+    public R<Object> logout(HttpServletRequest request) {
+        // 获取token
+        String token = (String) request.getAttribute("token");
+        if (token == null) {
+            return R.error("token不能为空");
+        }
+        // 添加到黑名单
+        boolean flag = jwtUtil.addBlackList(token);
+        return flag ? R.success("退出登录成功") : R.error("退出登录失败");
     }
 
 }

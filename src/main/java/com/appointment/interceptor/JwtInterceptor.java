@@ -40,10 +40,11 @@ public class JwtInterceptor implements HandlerInterceptor {
         if (token != null && token.startsWith(BEARER_PREFIX)) {
             token = token.substring(BEARER_PREFIX.length());
             // 验证token
-            if (jwtUtil.validateToken(token)) {
+            if (jwtUtil.validateToken(token) && !jwtUtil.isBlackList(token)) {
                 String id = jwtUtil.getIdFromToken(token);
                 String role = jwtUtil.getRoleFromToken(token);
                 // 将用户信息存入request
+                request.setAttribute("token", token);
                 request.setAttribute("id", id);
                 request.setAttribute("role", role);
 

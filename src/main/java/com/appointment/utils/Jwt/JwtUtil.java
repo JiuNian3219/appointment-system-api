@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 @Component
 public class JwtUtil {
@@ -116,7 +117,7 @@ public class JwtUtil {
      * @param token token
      * @return 创建时间
      */
-    public Date getCreateTimeFromToken(String token) {
+    public Long getCreateTimeFromToken(String token) {
         if (token == null) {
             throw new IllegalArgumentException("token不能为空");
         }
@@ -125,6 +126,58 @@ public class JwtUtil {
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
-        return (Date) claims.get("createTime");
+        Long createTime = claims.get("createTime", Long.class);
+        if (createTime == null) {
+            throw new IllegalArgumentException("token不包含创建时间");
+        }
+        return createTime;
+    }
+
+    /**
+     * 添加token到黑名单
+     *
+     * @param token token
+     */
+    public boolean addBlackList(String token) {
+        if (token == null) {
+            throw new IllegalArgumentException("token不能为空");
+        }
+        if (validateToken(token)) {
+            long blackListTime = getRemainingTime(token);
+            redisTemplate.opsForValue().set(token, "blackList", blackListTime, TimeUnit.MILLISECONDS);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * 判断token是否在黑名单中
+     *
+     * @param token token
+     * @return 是否在黑名单中
+     */
+    public boolean isBlackList(String token) {
+        if (token == null) {
+            throw new IllegalArgumentException("token不能为空");
+        }
+        return Boolean.TRUE.equals(redisTemplate.hasKey(token));
+    }
+
+    /**
+     * 获取token的剩余有效时间
+     *
+     * @param token token
+     * @return 剩余有效时间
+     */
+    public long getRemainingTime(String token) {
+        if (token == null) {
+            throw new IllegalArgumentException("token不能为空");
+        }
+        if (isBlackList(token)) {
+            return 0;
+        }
+        long createTime = getCreateTimeFromToken(token);
+        long expireTime = JwtRoles.getExpireTime(getRoleFromToken(token));
+        return expireTime - (System.currentTimeMillis() - createTime);
     }
 }
