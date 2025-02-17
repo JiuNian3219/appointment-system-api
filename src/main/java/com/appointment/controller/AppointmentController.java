@@ -14,7 +14,6 @@ import com.appointment.service.ProfessorService;
 import com.appointment.utils.Jwt.JwtRoles;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -53,7 +52,7 @@ public class AppointmentController {
         // 创建查询构造
         LambdaQueryWrapper<Appointment> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Appointment::getUserId, id);
-        queryWrapper.select(Appointment::getId, Appointment::getProfessorId, Appointment::getAppointmentTime,Appointment::getAppointmentContent);
+        queryWrapper.select(Appointment::getId, Appointment::getProfessorId, Appointment::getAppointmentTime, Appointment::getAppointmentContent);
         // 按照预约更新时间降序，距离现在时间越短越靠前
         queryWrapper.orderByDesc(Appointment::getUpdateTime);
         appointmentService.page(appointmentPage, queryWrapper);
@@ -127,6 +126,27 @@ public class AppointmentController {
         AppointmentDetailDto appointmentDetailDto = new AppointmentDetailDto();
         appointmentDetailDto.setAppointment(appointmentDto);
         appointmentDetailDto.setLogList(logs);
+        return R.success(appointmentDetailDto);
+    }
+
+    @RoleRequired(JwtRoles.PROFESSOR)
+    @PostMapping("/user/updateStatus")
+    private R<Object> updateStatus(HttpServletRequest request, @RequestBody Map<String, Object> requestMap) {
+        String id = (String) request.getAttribute("id");
+        String appointmentId = (String) requestMap.get("id");
+        int status = (int) requestMap.get("status");
+        if (status != 1 && status != 2) {
+            return R.error("不存在该状态");
+        }
+        appointmentService.updateStatus(appointmentId, id, status);
+        LambdaQueryWrapper<Log> logLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        logLambdaQueryWrapper.eq(Log::getAppointmentId, appointmentId);
+        logLambdaQueryWrapper.orderByAsc(Log::getCreateTime);
+        logLambdaQueryWrapper.select(Log::getAuditingStatus, Log::getCreateTime);
+        // 查询预约记录
+        List<Log> LogList = logService.list(logLambdaQueryWrapper);
+        AppointmentDetailDto appointmentDetailDto = new AppointmentDetailDto();
+        appointmentDetailDto.setLogList(LogList);
         return R.success(appointmentDetailDto);
     }
 }

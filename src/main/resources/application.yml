@@ -25,5 +25,5 @@ mybatis-plus:
       logic-not-delete-value: 0
 
 jwt:
-  exclude-paths: /auth/user/getSmsCode, /auth/user/login, /professor/user/getTopList, /professor/user/getListByName
+  exclude-paths: /auth/user/getSmsCode, /auth/user/login, /auth/user/confirm, /professor/user/getTopList, /professor/user/getListByName
   secret: I6ho4U6cO6HfARmxptc2WJ7/8AZ/mjGeoP+AKQMqjYY=
