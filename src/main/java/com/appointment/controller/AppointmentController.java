@@ -60,11 +60,11 @@ public class AppointmentController {
         Page<SimpleAppointmentDto> appointmentDtoPage = new Page<>(pageNum, pageSize);
         BeanUtils.copyProperties(appointmentPage, appointmentDtoPage, "records");
         List<Appointment> records = appointmentPage.getRecords();
-        List<SimpleAppointmentDto> simpleAppointmentDtoList = records.stream().map((item) -> {
+        List<SimpleAppointmentDto> simpleAppointmentDtoList = records.stream().map((appointment) -> {
             SimpleAppointmentDto simpleAppointmentDto = new SimpleAppointmentDto();
-            BeanUtils.copyProperties(item, simpleAppointmentDto);
+            BeanUtils.copyProperties(appointment, simpleAppointmentDto);
             // 查询professor姓名
-            String professorId = item.getProfessorId();
+            String professorId = appointment.getProfessorId();
             LambdaQueryWrapper<Professor> professorLambdaQueryWrapper = new LambdaQueryWrapper<>();
             professorLambdaQueryWrapper.select(Professor::getName);
             professorLambdaQueryWrapper.eq(Professor::getId, professorId);
@@ -73,7 +73,7 @@ public class AppointmentController {
                 simpleAppointmentDto.setProfessorName(professor.getName());
             }
             // 查询日志
-            String appointmentId = item.getId();
+            String appointmentId = appointment.getId();
             LambdaQueryWrapper<Log> logLambdaQueryWrapper = new LambdaQueryWrapper<>();
             logLambdaQueryWrapper.select(Log::getAuditingStatus);
             logLambdaQueryWrapper.eq(Log::getAppointmentId, appointmentId);
