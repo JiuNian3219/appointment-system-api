@@ -3,6 +3,7 @@ package com.appointment.controller;
 
 import com.appointment.dto.ProfessorDto;
 import com.appointment.dto.ProfessorListRequestDto;
+import com.appointment.dto.TopListRequestDto;
 import com.appointment.pojo.Appointment;
 import com.appointment.pojo.Area;
 import com.appointment.pojo.Professor;
@@ -22,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -39,21 +39,15 @@ public class ProfessorController {
     @Autowired
     private AreaService areaService;
 
-    private static final List<Integer> TOP_LIMIT = List.of(3, 10);
-
     @PostMapping("/user/getTopList")
-    public R<Object> getTopList(@RequestBody Map<String, Object> requestMap) {
+    public R<Object> getTopList(@Valid @RequestBody TopListRequestDto topListRequestDto) {
         // 获取TOP数量
-        int number = (int) requestMap.get("number");
-        // 值不在TOP_LIMIT内，返回错误
-        if (!TOP_LIMIT.contains(number)) {
-            return R.error("参数错误");
-        }
+        int topNum = topListRequestDto.getTopNum();
         // 构造查询函数
         LambdaQueryWrapper<Professor> professorLambdaQueryWrapper = new LambdaQueryWrapper<>();
         professorLambdaQueryWrapper.select(Professor::getId, Professor::getName, Professor::getAreaId, Professor::getPrice, Professor::getAvatarUrl);
         professorLambdaQueryWrapper.orderByDesc(Professor::getUpdateTime);
-        professorLambdaQueryWrapper.last("limit " + number);
+        professorLambdaQueryWrapper.last("limit " + topNum);
         List<Professor> professorlist = professorService.list(professorLambdaQueryWrapper);
         // 调整结构
         List<ProfessorDto> professorDtoList = professorlist.stream().map(professor -> {
@@ -84,11 +78,11 @@ public class ProfessorController {
     }
 
     @PostMapping("/user/getListByName")
-    public R<Object> getListByName(@RequestBody Map<String, Object> requestMap) {
+    public R<Object> getListByName(@Valid @RequestBody ProfessorListRequestDto professorListRequestDto) {
         // 获取搜索关键字
-        String name = (String) requestMap.get("name");
-        int pageNum = (int) requestMap.get("pageNum");
-        int pageSize = (int) requestMap.get("pageSize");
+        String name = professorListRequestDto.getName();
+        int pageNum = professorListRequestDto.getPageNum();
+        int pageSize = professorListRequestDto.getPageSize();
         Page<Professor> professorPage = new Page<>(pageNum, pageSize);
         // 构造查询函数
         LambdaQueryWrapper<Professor> professorLambdaQueryWrapper = new LambdaQueryWrapper<>();

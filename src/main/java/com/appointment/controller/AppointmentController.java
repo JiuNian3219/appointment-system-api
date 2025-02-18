@@ -1,9 +1,7 @@
 package com.appointment.controller;
 
 import com.appointment.annotation.RoleRequired;
-import com.appointment.dto.AppointmentDetailDto;
-import com.appointment.dto.AppointmentDto;
-import com.appointment.dto.SimpleAppointmentDto;
+import com.appointment.dto.*;
 import com.appointment.pojo.Appointment;
 import com.appointment.pojo.Log;
 import com.appointment.pojo.Professor;
@@ -15,6 +13,7 @@ import com.appointment.utils.Jwt.JwtRoles;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -43,11 +41,11 @@ public class AppointmentController {
 
     @RoleRequired(JwtRoles.USER)
     @PostMapping("/user/getList")
-    private R<Object> getList(HttpServletRequest request, @RequestBody Map<String, Object> requestMap) {
+    private R<Object> getList(HttpServletRequest request, @Valid @RequestBody AppointmentListRequestDto appointmentListRequestDto) {
         String id = (String) request.getAttribute("id");
         // 创建分页查询
-        int pageNum = (int) requestMap.get("pageNum");
-        int pageSize = (int) requestMap.get("pageSize");
+        int pageNum = appointmentListRequestDto.getPageNum();
+        int pageSize = appointmentListRequestDto.getPageSize();
         Page<Appointment> appointmentPage = new Page<>(pageNum, pageSize);
         // 创建查询构造
         LambdaQueryWrapper<Appointment> queryWrapper = new LambdaQueryWrapper<>();
@@ -90,10 +88,10 @@ public class AppointmentController {
 
     @RoleRequired({JwtRoles.USER, JwtRoles.PROFESSOR})
     @PostMapping("/user/getDetail")
-    private R<Object> getDetail(HttpServletRequest request, @RequestBody Map<String, Object> requestMap) {
+    private R<Object> getDetail(HttpServletRequest request, @Valid @RequestBody AppointmentDetailRequestDto appointmentDetailRequestDto) {
         String id = (String) request.getAttribute("id");
         String role = (String) request.getAttribute("role");
-        String appointmentId = (String) requestMap.get("id");
+        String appointmentId = appointmentDetailRequestDto.getAppointmentId();
         LambdaQueryWrapper<Appointment> appointmentLambdaQueryWrapper = new LambdaQueryWrapper<>();
         appointmentLambdaQueryWrapper.eq(Appointment::getId, appointmentId);
         Appointment appointment = appointmentService.getOne(appointmentLambdaQueryWrapper);
@@ -131,13 +129,10 @@ public class AppointmentController {
 
     @RoleRequired(JwtRoles.PROFESSOR)
     @PostMapping("/user/updateStatus")
-    private R<Object> updateStatus(HttpServletRequest request, @RequestBody Map<String, Object> requestMap) {
+    private R<Object> updateStatus(HttpServletRequest request, @Valid @RequestBody AppointmentUpdateStatusRequestDto appointmentUpdateStatusRequestDto) {
         String id = (String) request.getAttribute("id");
-        String appointmentId = (String) requestMap.get("id");
-        int status = (int) requestMap.get("status");
-        if (status != 1 && status != 2) {
-            return R.error("不存在该状态");
-        }
+        String appointmentId = appointmentUpdateStatusRequestDto.getAppointmentId();
+        int status = appointmentUpdateStatusRequestDto.getStatus();
         appointmentService.updateStatus(appointmentId, id, status);
         LambdaQueryWrapper<Log> logLambdaQueryWrapper = new LambdaQueryWrapper<>();
         logLambdaQueryWrapper.eq(Log::getAppointmentId, appointmentId);

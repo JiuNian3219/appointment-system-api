@@ -1,9 +1,7 @@
 package com.appointment.controller;
 
 import com.appointment.annotation.RoleRequired;
-import com.appointment.dto.ProfessorAuthDto;
-import com.appointment.dto.ProfessorDto;
-import com.appointment.dto.UserAuthDto;
+import com.appointment.dto.*;
 import com.appointment.pojo.Professor;
 import com.appointment.pojo.User;
 import com.appointment.result.R;
@@ -14,6 +12,7 @@ import com.appointment.utils.Jwt.JwtRoles;
 import com.appointment.utils.Jwt.JwtUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,12 +47,9 @@ public class AuthController {
     private static final long SMS_EXPIRE_TIME = 60 * 5;
 
     @PostMapping("/user/getSmsCode")
-    public R<Object> getSmsCode(@RequestBody Map<String, Object> requestMap) {
+    public R<Object> getSmsCode(@Valid @RequestBody SmsCodeRequestDto smsCodeRequestDto) {
         // 获取手机号
-        String phone = (String) requestMap.get("phone");
-        if (phone == null) {
-            return R.error("手机号不能为空");
-        }
+        String phone = smsCodeRequestDto.getPhone();
         // 生成验证码
         String code = CodeUtils.generateValidateCode();
         // 存入redis，设置过期时间
@@ -64,14 +60,11 @@ public class AuthController {
     }
 
     @PostMapping("/user/login")
-    public R<Object> login(@RequestBody Map<String, Object> requestMap) {
+    public R<Object> login(@Valid @RequestBody UserLoginRequestDto userLoginRequestDto) {
         // 获取用户名，手机号，验证码
-        String name = (String) requestMap.get("name");
-        String phone = (String) requestMap.get("phone");
-        String code = (String) requestMap.get("code");
-        if (name == null || phone == null || code == null) {
-            return R.error("用户名或手机号或验证码不能为空");
-        }
+        String name = userLoginRequestDto.getName();
+        String phone = userLoginRequestDto.getPhone();
+        String code = userLoginRequestDto.getCode();
         // 验证验证码
         String redisCode = redisTemplate.opsForValue().get(phone);
         if (!code.equals(redisCode)) {
@@ -118,11 +111,8 @@ public class AuthController {
 
     @RoleRequired(JwtRoles.PROFESSOR)
     @PostMapping("/user/confirm")
-    public R<Object> confirm(@RequestBody Map<String, Object> requestMap) {
-        String phone = (String) requestMap.get("phone");
-        if (phone == null) {
-            return R.error("手机号不能为空");
-        }
+    public R<Object> confirm(@Valid @RequestBody ProfessorConfirmRequestDto professorConfirmRequestDto) {
+        String phone = professorConfirmRequestDto.getPhone();
         // 查询用户
         LambdaQueryWrapper<Professor> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Professor::getPhone, phone);
