@@ -2,6 +2,7 @@ package com.appointment.controller;
 
 
 import com.appointment.dto.ProfessorDto;
+import com.appointment.dto.ProfessorListRequestDto;
 import com.appointment.pojo.Appointment;
 import com.appointment.pojo.Area;
 import com.appointment.pojo.Professor;
@@ -11,6 +12,7 @@ import com.appointment.service.AreaService;
 import com.appointment.service.ProfessorService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -124,5 +126,21 @@ public class ProfessorController {
         }).collect(Collectors.toList());
         professorDtoPage.setRecords(professorDtoList);
         return R.success(professorDtoPage);
+    }
+
+    @PostMapping("/user/getSimpleListByName")
+    public R<Object> getSimpleListByName(@Valid @RequestBody ProfessorListRequestDto professorListRequestDto) {
+        // 获取搜索关键字
+        String name = professorListRequestDto.getName();
+        int pageNum = professorListRequestDto.getPageNum();
+        int pageSize = professorListRequestDto.getPageSize();
+        Page<Professor> professorPage = new Page<>(pageNum, pageSize);
+        // 构造查询函数
+        LambdaQueryWrapper<Professor> professorLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        professorLambdaQueryWrapper.select(Professor::getId, Professor::getName);
+        professorLambdaQueryWrapper.like(Professor::getName, name);
+        professorLambdaQueryWrapper.orderByDesc(Professor::getUpdateTime);
+        professorService.page(professorPage, professorLambdaQueryWrapper);
+        return R.success(professorPage);
     }
 }

@@ -4,8 +4,11 @@ import com.appointment.exception.FrontEndException;
 import com.appointment.result.R;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.Objects;
 
 @RestControllerAdvice
 @Slf4j
@@ -30,5 +33,11 @@ public class GlobalAdvice {
     public R<Object> frontEndException(FrontEndException e) {
         log.error("由于前台传输数据，发生异常: {}", e.getLocalizedMessage());
         return R.error(e.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public R<Object> methodArgumentNotValidException(MethodArgumentNotValidException e) {
+        log.error("参数校验异常: {}", e.getLocalizedMessage());
+        return R.error(Objects.requireNonNull(e.getBindingResult().getFieldError()).getDefaultMessage());
     }
 }
