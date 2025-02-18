@@ -53,4 +53,14 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
         logService.save(newLog);
     }
 
+    @Override
+    @Transactional
+    public void saveWithLog(Appointment appointment) {
+        save(appointment);
+        Log log = new Log();
+        log.setAppointmentId(appointment.getId());
+        log.setAuditingStatus(0);
+        logService.save(log);
+    }
+
 }

@@ -7,5 +7,5 @@ import lombok.Data;
 public class AppointmentDetailRequestDto {
 
     @NotNull(message = "预约id不能为空")
-    private String appointmentId;
+    private String id;
 }

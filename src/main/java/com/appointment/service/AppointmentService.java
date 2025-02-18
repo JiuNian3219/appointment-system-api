@@ -8,4 +8,7 @@ public interface AppointmentService extends IService<Appointment> {
 
     @Transactional
     public void updateStatus(String appointmentId, String professorId, int status);
+
+    @Transactional
+    public void saveWithLog(Appointment appointment);
 }

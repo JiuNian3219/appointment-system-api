@@ -13,16 +13,22 @@ import com.appointment.utils.Jwt.JwtRoles;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -38,6 +44,9 @@ public class AppointmentController {
 
     @Autowired
     private LogService logService;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
 
     @RoleRequired(JwtRoles.USER)
     @PostMapping("/user/getList")
@@ -91,7 +100,7 @@ public class AppointmentController {
     private R<Object> getDetail(HttpServletRequest request, @Valid @RequestBody AppointmentDetailRequestDto appointmentDetailRequestDto) {
         String id = (String) request.getAttribute("id");
         String role = (String) request.getAttribute("role");
-        String appointmentId = appointmentDetailRequestDto.getAppointmentId();
+        String appointmentId = appointmentDetailRequestDto.getId();
         LambdaQueryWrapper<Appointment> appointmentLambdaQueryWrapper = new LambdaQueryWrapper<>();
         appointmentLambdaQueryWrapper.eq(Appointment::getId, appointmentId);
         Appointment appointment = appointmentService.getOne(appointmentLambdaQueryWrapper);
@@ -131,7 +140,7 @@ public class AppointmentController {
     @PostMapping("/user/updateStatus")
     private R<Object> updateStatus(HttpServletRequest request, @Valid @RequestBody AppointmentUpdateStatusRequestDto appointmentUpdateStatusRequestDto) {
         String id = (String) request.getAttribute("id");
-        String appointmentId = appointmentUpdateStatusRequestDto.getAppointmentId();
+        String appointmentId = appointmentUpdateStatusRequestDto.getId();
         int status = appointmentUpdateStatusRequestDto.getStatus();
         appointmentService.updateStatus(appointmentId, id, status);
         LambdaQueryWrapper<Log> logLambdaQueryWrapper = new LambdaQueryWrapper<>();
@@ -143,6 +152,32 @@ public class AppointmentController {
         AppointmentDetailDto appointmentDetailDto = new AppointmentDetailDto();
         appointmentDetailDto.setLogList(LogList);
         return R.success(appointmentDetailDto);
+    }
+
+    @RoleRequired(JwtRoles.USER)
+    @PostMapping("/user/add")
+    private R<Object> add(HttpServletRequest request, @Valid @RequestBody AppointmentAddRequestDto appointmentAddRequestDto) {
+        String professorId = appointmentAddRequestDto.getProfessorId();
+        String code = appointmentAddRequestDto.getCode();
+        String phone = appointmentAddRequestDto.getUserPhone();
+        String userId = (String) request.getAttribute("id");
+        if (professorService.getById(professorId) == null) {
+            return R.error("专家不存在");
+        }
+        String redisCode = redisTemplate.opsForValue().get(phone);
+        if (!code.equals(redisCode)) {
+            return R.error("验证码错误");
+        }
+        redisTemplate.delete(phone);
+        Appointment appointment = new Appointment();
+        BeanUtils.copyProperties(appointmentAddRequestDto, appointment);
+        DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        LocalDateTime localDateTime = LocalDateTime.parse(appointmentAddRequestDto.getAppointmentTime(), dateTimeFormatter);
+        appointment.setAppointmentTime(Timestamp.valueOf(localDateTime));
+        appointment.setUserId(userId);
+        appointmentService.saveWithLog(appointment);
+        Map<String, String> response = Map.of("id", appointment.getId());
+        return R.success(response);
     }
 }
 

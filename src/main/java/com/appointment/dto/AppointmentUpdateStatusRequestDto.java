@@ -8,7 +8,7 @@ import lombok.Data;
 public class AppointmentUpdateStatusRequestDto {
 
     @NotNull(message = "预约id不能为空")
-    private String appointmentId;
+    private String id;
 
     @NotNull(message = "状态不能为空")
     @ValueInList(values = {"1", "2"}, message = "状态不正确")

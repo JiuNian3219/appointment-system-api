@@ -3,6 +3,7 @@ package com.appointment.controller;
 
 import com.appointment.dto.ProfessorDto;
 import com.appointment.dto.ProfessorListRequestDto;
+import com.appointment.dto.ProfessorSimpleListRequestDto;
 import com.appointment.dto.TopListRequestDto;
 import com.appointment.pojo.Appointment;
 import com.appointment.pojo.Area;
@@ -123,18 +124,30 @@ public class ProfessorController {
     }
 
     @PostMapping("/user/getSimpleListByName")
-    public R<Object> getSimpleListByName(@Valid @RequestBody ProfessorListRequestDto professorListRequestDto) {
+    public R<Object> getSimpleListByName(@Valid @RequestBody ProfessorSimpleListRequestDto professorSimpleListRequestDto) {
         // 获取搜索关键字
-        String name = professorListRequestDto.getName();
-        int pageNum = professorListRequestDto.getPageNum();
-        int pageSize = professorListRequestDto.getPageSize();
-        Page<Professor> professorPage = new Page<>(pageNum, pageSize);
+        String name = professorSimpleListRequestDto.getName();
         // 构造查询函数
         LambdaQueryWrapper<Professor> professorLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        professorLambdaQueryWrapper.select(Professor::getId, Professor::getName);
+        professorLambdaQueryWrapper.select(Professor::getId, Professor::getName, Professor::getAreaId);
         professorLambdaQueryWrapper.like(Professor::getName, name);
         professorLambdaQueryWrapper.orderByDesc(Professor::getUpdateTime);
-        professorService.page(professorPage, professorLambdaQueryWrapper);
-        return R.success(professorPage);
+        List<Professor> professorList = professorService.list(professorLambdaQueryWrapper);
+        List<ProfessorDto> professorDtoList = professorList.stream().map((professor) -> {
+            ProfessorDto professorDto = new ProfessorDto();
+            BeanUtils.copyProperties(professor, professorDto);
+            // 领域 构造查询函数
+            LambdaQueryWrapper<Area> areaQueryWrapper = new LambdaQueryWrapper<>();
+            areaQueryWrapper.select(Area::getArea);
+            areaQueryWrapper.eq(Area::getId, professor.getAreaId());
+            Area area = areaService.getOne(areaQueryWrapper);
+            if (area == null) {
+                log.error("领域不存在:{}", professor.getAreaId());
+                return professorDto;
+            }
+            professorDto.setArea(area.getArea());
+            return professorDto;
+        }).collect(Collectors.toList());
+        return R.success(professorDtoList);
     }
 }

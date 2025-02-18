@@ -70,6 +70,8 @@ public class AuthController {
         if (!code.equals(redisCode)) {
             return R.error("验证码错误");
         }
+        // 清除验证码
+        redisTemplate.delete(phone);
         // 验证通过，查询用户
         LambdaQueryWrapper<User> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(User::getPhone, phone);
